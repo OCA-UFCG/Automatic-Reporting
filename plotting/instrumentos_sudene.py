@@ -14,11 +14,17 @@ from plotting import (
     ESCALA_FONTE,
     FONTE_ROTULO_VALOR,
     FONTE_TICK,
+    ajustar_margem_esquerda_para_rotulos,
     iniciar_card_grafico,
     reusar_grafico,
     salvar_card_grafico,
 )
 from plotting.economia_renda import _reservar_espaco_rotulo_x
+from plotting.rotulos_sem_colisao import (
+    Ancora,
+    EstiloRotulo,
+    rotular_pontos_sem_colisao,
+)
 from utils.formatting import formatar_numero_ptbr
 from utils.queries.base import escalar_valor
 
@@ -82,11 +88,23 @@ def valor_contratado_por_ano(cidade: dict) -> list[float]:
 
 
 # (deslocamento em pontos, alinhamento horizontal, alinhamento vertical).
-_ANCORA_DO_ROTULO = {
+_ANCORA_DO_ROTULO: dict[str, Ancora] = {
     "acima": ((0, 9), "center", "bottom"),
     "abaixo": ((0, -11), "center", "top"),
     "acima_esquerda": ((-8, 6), "right", "bottom"),
     "acima_direita": ((8, 6), "left", "bottom"),
+    # Só como última opção (posicao_do_rotulo nunca escolhe): ao lado do ponto,
+    # logo acima da altura dele. Serve ao vale colado no zero com subida
+    # íngreme ao lado, como Igarassu/PE 2024 (15,5 Mi antes dos 245,3 Mi de
+    # 2025). Centrado na altura do ponto, o texto ainda cruzaria o eixo quando
+    # o valor é quase zero (Benedito Leite/MA 2022, 0,2 Mi).
+    "direita": ((10, 1), "left", "bottom"),
+    "esquerda": ((-10, 1), "right", "bottom"),
+    # Mais longe do ponto, quando a linha passa rente às posições acima
+    # (Santa Rita/PB, quantidade 2022: 135 entre 206 e uma subida até 537).
+    "acima_alto": ((0, 18), "center", "bottom"),
+    "acima_esquerda_alto": ((-8, 14), "right", "bottom"),
+    "acima_direita_alto": ((8, 14), "left", "bottom"),
 }
 
 
@@ -112,6 +130,19 @@ def posicao_do_rotulo(valores: list[float], indice: int) -> str:
     return "acima"
 
 
+def candidatas_do_rotulo(valores: list[float], indice: int) -> list[Ancora]:
+    """A posição de `posicao_do_rotulo` primeiro, depois as outras: quem
+    desenha fica com a primeira livre (ver plotting/rotulos_sem_colisao.py).
+
+    Ex.: vale perto do zero (Igarassu/PE 2024) prefere "abaixo", mas ali o
+    rótulo cairia sobre o eixo e os anos, então tenta "acima" e as laterais.
+    """
+    preferida = posicao_do_rotulo(valores, indice)
+    ordem = [preferida, *(nome for nome in _ANCORA_DO_ROTULO if nome != preferida)]
+
+    return [_ANCORA_DO_ROTULO[nome] for nome in ordem]
+
+
 def _desenhar_serie_anual(
     titulo: str,
     valores: list[float],
@@ -126,14 +157,15 @@ def _desenhar_serie_anual(
     ax.plot(ANOS_SERIE_FNE, valores, color=cor, linewidth=3, marker="o", markersize=9, zorder=3)
     topo = max(valores) * 1.18 or 1.0
     ax.set_ylim(0, topo)
-    for indice, (ano, valor) in enumerate(zip(ANOS_SERIE_FNE, valores)):
-        deslocamento, ha, va = _ANCORA_DO_ROTULO[posicao_do_rotulo(valores, indice)]
-        ax.annotate(
-            formatar_ponto(valor), (ano, valor), xytext=deslocamento, textcoords="offset points",
-            ha=ha, va=va, fontsize=FONTE_ROTULO_VALOR * ESCALA_FONTE, color=_COR_TEXTO, zorder=4,
-        )
-
     _estilizar_eixos(ax, formatar_eixo, eixo_inteiro)
+    # Antes dos rótulos: a busca por posição livre mede em pixels, e a margem
+    # que salvar_card_grafico ajustaria depois deslocaria a linha.
+    ajustar_margem_esquerda_para_rotulos(fig, ax)
+    rotular_pontos_sem_colisao(
+        ax, ANOS_SERIE_FNE, valores, [formatar_ponto(valor) for valor in valores],
+        [candidatas_do_rotulo(valores, indice) for indice in range(len(valores))],
+        EstiloRotulo(FONTE_ROTULO_VALOR * ESCALA_FONTE, _COR_TEXTO),
+    )
     salvar_card_grafico(fig, chart_file)
 
 
@@ -217,7 +249,9 @@ def gerar_grafico_valor_investido(
         return reuso
 
     formatar_eixo, formatar_ponto = _formatadores_de_reais(max(valores))
+    # Título pedido na revisão de 04/12/2026: a série é o valor contratado
+    # (valor_contratado_por_ano), não um total investido.
     _desenhar_serie_anual(
-        "Valor total investido", valores, _COR_VALOR, formatar_eixo, formatar_ponto, chart_file
+        "Valor contratado do FNE", valores, _COR_VALOR, formatar_eixo, formatar_ponto, chart_file
     )
     return chart_file.name
