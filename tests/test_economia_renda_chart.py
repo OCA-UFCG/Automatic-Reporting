@@ -186,6 +186,38 @@ def test_gera_grafico_balanca_com_fob_exportado_e_importado(tmp_path: Path):
     assert (tmp_path / arquivo).is_file()
 
 
+def _textos_de_valor_da_balanca(monkeypatch, tmp_path: Path, **opcoes) -> list[str]:
+    figuras = []
+    monkeypatch.setattr(
+        "plotting.economia_renda.salvar_card_grafico",
+        lambda fig, _arquivo: figuras.append(fig),
+    )
+    cidade = {
+        "fob_exportado_ultimo": 6_300_000.0,
+        "fob_importado_ultimo": 4_100_000.0,
+        "balanca_mensal": [("Jan", -468_910_000.0), ("Fev", -360_890_000.0)],
+    }
+
+    gerar_grafico_balanca(cidade, tmp_path, "pernambuco", **opcoes)
+
+    return [texto.get_text() for texto in figuras[0].axes[0].texts]
+
+
+def test_grafico_balanca_municipal_rotula_cada_barra(monkeypatch, tmp_path: Path):
+    assert _textos_de_valor_da_balanca(monkeypatch, tmp_path) == [
+        "-468,91 Mi",
+        "-360,89 Mi",
+    ]
+
+
+def test_grafico_balanca_estadual_sai_sem_rotulos_nas_barras(monkeypatch, tmp_path: Path):
+    # Revisão 04/12/2026 (Figura 15, PE): com 8 meses, "-360,89 Mi" é mais
+    # largo que o espaço entre barras e os rótulos se sobrepõem.
+    textos = _textos_de_valor_da_balanca(monkeypatch, tmp_path, rotular_barras=False)
+
+    assert textos == []
+
+
 @pytest.mark.parametrize(
     "fob_exportado_ultimo,fob_importado_ultimo",
     [
