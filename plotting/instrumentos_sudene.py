@@ -217,7 +217,9 @@ def gerar_grafico_valor_investido(
         return reuso
 
     formatar_eixo, formatar_ponto = _formatadores_de_reais(max(valores))
+    # Título pedido na revisão de 04/12/2026: a série é o valor contratado
+    # (valor_contratado_por_ano), não um total investido.
     _desenhar_serie_anual(
-        "Valor total investido", valores, _COR_VALOR, formatar_eixo, formatar_ponto, chart_file
+        "Valor contratado do FNE", valores, _COR_VALOR, formatar_eixo, formatar_ponto, chart_file
     )
     return chart_file.name

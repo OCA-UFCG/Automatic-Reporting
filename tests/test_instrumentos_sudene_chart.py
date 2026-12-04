@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from plotting import instrumentos_sudene
 from plotting.instrumentos_sudene import (
     gerar_grafico_quantidade_de_contratacoes,
     gerar_grafico_valor_investido,
@@ -80,6 +81,21 @@ def test_ano_ausente_vira_value_error_para_o_grafico_sair_do_relatorio():
 def test_gera_os_cards_de_recife(tmp_path: Path, gerar, arquivo):
     assert gerar(RECIFE, tmp_path, "recife_pe") == arquivo
     assert (tmp_path / arquivo).is_file()
+
+
+def test_card_de_valor_tem_o_titulo_valor_contratado_do_fne(monkeypatch, tmp_path: Path):
+    titulos = []
+    iniciar = instrumentos_sudene.iniciar_card_grafico
+
+    def iniciar_registrando(tamanho, titulo, **opcoes):
+        titulos.append(titulo)
+        return iniciar(tamanho, titulo, **opcoes)
+
+    monkeypatch.setattr(instrumentos_sudene, "iniciar_card_grafico", iniciar_registrando)
+
+    gerar_grafico_valor_investido(RECIFE, tmp_path, "recife_pe")
+
+    assert titulos == ["Valor contratado do FNE"]
 
 
 def test_gera_card_de_valor_para_municipio_sem_contratacao_em_2021(tmp_path: Path):
