@@ -4,8 +4,8 @@ Dois cards de barras, um por figura do Doc:
 
 - `*grafico_setor`, acima da legenda "Quantidade de contratações por tipo de
   setor econômico" (Figura v): barras laranja com o número de contratações.
-- `*grafico_valor_total_tipo`, acima da legenda "Valor investido por tipo de
-  setor econômico" (Figura w): barras verdes com o valor contratado.
+- `*grafico_valor_total_tipo`, acima da legenda "Valor contratado do FNE por
+  tipo de setor econômico" (Figura w): barras verdes com o valor contratado.
 
 LEGACY: até 12/11/2026 era um card só, com as duas séries agrupadas e sem eixo Y
 (cada série escalada pelo próprio máximo). O design separou as séries e o Doc
@@ -56,8 +56,10 @@ SETORES_ECONOMICOS = (
 # abaixo de cada card; com textos diferentes os dois pareciam descrever gráficos
 # distintos (revisão do PR). O design abrevia o do valor para "Valor total por
 # tipo de setor". Se o Doc mudar a legenda, mude aqui também.
+# Revisão de 04/12/2026: a legenda W virou "Valor contratado do FNE…" (o
+# comentário no Doc dizia "por porte da empresa", mas este gráfico é por setor).
 TITULO_CARD_QUANTIDADE = "Quantidade de contratações por tipo de setor econômico"
-TITULO_CARD_VALOR = "Valor investido por tipo de setor econômico"
+TITULO_CARD_VALOR = "Valor contratado do FNE por tipo de setor econômico"
 # Cores medidas do design. São as mesmas do gráfico de porte
 # (`plotting/instrumentos_sudene_porte.py`): laranja = contratações, verde = valor.
 _COR_QUANTIDADE = "#DD7402"

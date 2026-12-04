@@ -181,7 +181,7 @@ def test_gera_o_png_com_nome_novo(tmp_path: Path, gerar, arquivo):
     ("tipo", "coluna", "legenda"),
     [
         ("quantidade", "{setor}_contrato", "Quantidade de contratações por tipo de setor econômico"),
-        ("valor", "valor_{setor}_contrato", "Valor investido por tipo de setor econômico"),
+        ("valor", "valor_{setor}_contrato", "Valor contratado do FNE por tipo de setor econômico"),
     ],
 )
 def test_titulo_do_card_repete_a_legenda_do_doc(tipo, coluna, legenda):
