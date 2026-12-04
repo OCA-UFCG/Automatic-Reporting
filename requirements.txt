@@ -1,6 +1,10 @@
 pandas
 uvicorn
 fastapi
+# WARNING: opentelemetry-api 1.46.0 (04/12/2026) mudou a assinatura de
+# _logs.get_logger e o FastAPI 0.165.1 responde 500 em toda rota.
+# Tirar a trava quando o FastAPI acompanhar.
+opentelemetry-api<1.46
 httpx
 matplotlib
 geopandas
