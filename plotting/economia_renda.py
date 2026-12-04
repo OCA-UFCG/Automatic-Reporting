@@ -11,6 +11,7 @@ from plotting import (
     reusar_grafico,
     salvar_card_grafico,
 )
+from plotting.eixo_reais import FormatadorEixoReais, localizador_eixo_reais
 from plotting.hidraulica import _numero
 from utils.formatting import formatar_numero_ptbr
 from utils.queries.base import escalar_valor as _escalar_valor
@@ -117,7 +118,6 @@ def gerar_grafico_pib(
 
     anos = [ano for ano, _ in pontos]
     valores = [valor for _, valor in pontos]
-    divisor_eixo, unidade_eixo = _escolher_unidade(max(valores))
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     chart_file = OUTPUT_DIR / f"grafico_pib_{safe_city}.png"
@@ -158,10 +158,13 @@ def gerar_grafico_pib(
 
     ax.grid(axis="y", linestyle=":", alpha=0.4)
 
-    sufixo_eixo = f" {unidade_eixo}" if unidade_eixo else ""
-    ax.yaxis.set_major_formatter(
-        FuncFormatter(lambda valor, _: f"R$ {valor / divisor_eixo:.0f}{sufixo_eixo}")
-    )
+    # Antes, `{valor:.0f}`: com marcas a cada 0,5 bilhão, Igarassu/PE mostrava
+    # "R$ 2 bilhões" três vezes (revisão de 04/12/2026). O formatador escolhe
+    # as casas pelas marcas e escreve "R$ 1,5 bilhão", "R$ 2 bilhões".
+    # Até 8 intervalos: Igarassu sai de 0,5 em 0,5 bilhão, como a revisão
+    # pediu; com 6 o eixo pulava de bilhão em bilhão.
+    ax.yaxis.set_major_locator(localizador_eixo_reais(marcas=8))
+    ax.yaxis.set_major_formatter(FormatadorEixoReais(max(valores)))
     # "Produto interno" era o nome cortado; os ticks já dizem "R$ … bilhões" (C19).
     ax.set_ylabel("PIB", fontsize=20 * ESCALA_FONTE)
     ax.tick_params(axis="both", labelsize=20 * ESCALA_FONTE)
