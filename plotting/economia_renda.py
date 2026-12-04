@@ -580,11 +580,38 @@ def gerar_grafico_vab(
     return chart_file.name
 
 
+def _rotular_barras_balanca(ax, posicoes: range, valores: list[float]) -> None:
+    for posicao, valor in zip(posicoes, valores):
+        valor_escalado, unidade = _escalar_valor(abs(valor))
+        # "Mi"/"Bi" em vez do nome por extenso: com 8 meses no eixo X os
+        # rótulos ficam lado a lado e o nome por extenso ("milhões") colide
+        # com a barra vizinha.
+        sufixo = f" {_UNIDADE_ABREVIADA.get(unidade, unidade)}" if unidade else ""
+        sinal = "-" if valor < 0 else ""
+        ax.annotate(
+            f"{sinal}{formatar_numero_ptbr(valor_escalado, decimais=2)}{sufixo}",
+            (posicao, valor),
+            xytext=(0, 6 if valor >= 0 else -14),
+            textcoords="offset points",
+            ha="center",
+            fontsize=13 * ESCALA_FONTE,
+            color="#3A2A1A",
+        )
+
+
 def gerar_grafico_balanca(
     cidade: dict,
     OUTPUT_DIR: pathlib.Path,
     safe_city: str,
+    rotular_barras: bool = True,
 ) -> str:
+    """Saldo mensal da balança comercial, uma barra por mês.
+
+    `rotular_barras=False` tira o valor escrito em cada barra e deixa só o
+    eixo: o relatório estadual usa assim (ver services/graficos_estado.py).
+
+    Ex.: gerar_grafico_balanca(balanca_do_estado(linha), output_dir, "pe", rotular_barras=False)
+    """
     fob_exportado = _numero(cidade.get("fob_exportado_ultimo"))
     fob_importado = _numero(cidade.get("fob_importado_ultimo"))
     if not fob_exportado or not fob_importado:
@@ -621,22 +648,8 @@ def gerar_grafico_balanca(
     ax.set_xticklabels(meses, fontsize=13 * ESCALA_FONTE)
     ax.axhline(0, color="#4A4A4A", linewidth=1, zorder=3)
 
-    for posicao, valor in zip(posicoes, valores):
-        valor_escalado, unidade = _escalar_valor(abs(valor))
-        # "Mi"/"Bi" em vez do nome por extenso: com 8 meses no eixo X os
-        # rótulos ficam lado a lado e o nome por extenso ("milhões") colide
-        # com a barra vizinha.
-        sufixo = f" {_UNIDADE_ABREVIADA.get(unidade, unidade)}" if unidade else ""
-        sinal = "-" if valor < 0 else ""
-        ax.annotate(
-            f"{sinal}{formatar_numero_ptbr(valor_escalado, decimais=2)}{sufixo}",
-            (posicao, valor),
-            xytext=(0, 6 if valor >= 0 else -14),
-            textcoords="offset points",
-            ha="center",
-            fontsize=13 * ESCALA_FONTE,
-            color="#3A2A1A",
-        )
+    if rotular_barras:
+        _rotular_barras_balanca(ax, posicoes, valores)
 
     ax.set_ylabel("Saldo da balança comercial (US$)", fontsize=13 * ESCALA_FONTE)
     ax.tick_params(axis="y", labelsize=13 * ESCALA_FONTE)

@@ -406,7 +406,12 @@ def _grafico_exportacao(linha: dict, output_dir: pathlib.Path, safe_estado: str)
 
 
 def _grafico_balanca(linha: dict, output_dir: pathlib.Path, safe_estado: str) -> str:
-    return gerar_grafico_balanca(balanca_do_estado(linha), output_dir, safe_estado)
+    # Sem o valor em cada barra: no estado os saldos têm centenas de milhões,
+    # "-360,89 Mi" fica mais largo que o espaço entre as barras e os rótulos
+    # se sobrepõem (revisão 04/12/2026, Figura 15 de PE). O eixo dá a escala.
+    return gerar_grafico_balanca(
+        balanca_do_estado(linha), output_dir, safe_estado, rotular_barras=False
+    )
 
 
 def _grafico_estabelecimentos(linha: dict, output_dir: pathlib.Path, safe_estado: str) -> str:
