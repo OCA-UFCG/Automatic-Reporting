@@ -554,6 +554,33 @@ def _renderizar_badge_fonte(rotulo: str, nome: str, url: str) -> str | None:
     )
 
 
+# INTENTIONAL: exceção à regra "link fora do Data Nordeste não vira badge"
+# (test_fontes_nome_fixo). Vale só para a lista de instituições da caixa de
+# Fontes, no formato "* Nome: https://...": a Sudene pediu o link do BNB no
+# Doc do FNE clicável e cinza como os painéis (04/12/2026).
+# Ex.: "* Banco do Nordeste do Brasil (BNB): https://www.bnb.gov.br/fne".
+_INSTITUICAO_COM_LINK = re.compile(r"^[*\-•]\s+(.+?)\s*:\s*(https?://\S+)$")
+
+
+def _renderizar_badge_instituicao(linha: str) -> str | None:
+    """Badge cinza com o nome da instituição, ou None se a linha não é
+    "* Nome: link" ou o link não é seguro.
+
+    Ex.: "* Banco do Nordeste do Brasil (BNB): https://www.bnb.gov.br/fne"
+    → '<a class="fonte-badge" href="https://www.bnb.gov.br/fne">Banco do Nordeste do Brasil (BNB)</a>'
+    """
+    instituicao = _INSTITUICAO_COM_LINK.match(linha)
+    if not instituicao:
+        return None
+    nome, url = instituicao.groups()
+    if not _url_is_safe(url):
+        return None
+    return (
+        f'<a class="fonte-badge" href="{html_module.escape(url)}">'
+        f"{html_module.escape(nome.strip())}</a>"
+    )
+
+
 def _renderizar_conteudo_caixa_fontes(
     paragrafo: str,
     contexto: dict,
@@ -596,6 +623,12 @@ def _renderizar_conteudo_caixa_fontes(
                 if badge:
                     descarregar_texto()
                     fragmentos.append(badge)
+            continue
+
+        badge_instituicao = _renderizar_badge_instituicao(linha_limpa)
+        if badge_instituicao:
+            descarregar_texto()
+            fragmentos.append(badge_instituicao)
             continue
 
         buffer_texto.append(linha)
