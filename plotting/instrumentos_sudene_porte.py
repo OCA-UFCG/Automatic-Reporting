@@ -1,8 +1,8 @@
 """Gráfico de porte da empresa do macrotema Instrumentos da Sudene (FNE, 2025).
 
 Um card de barras agrupadas, que o Doc insere com o marcador `*grafico_porte`
-acima da legenda "Percentual de contratação e de valor investido por porte da
-empresa". Em cada porte há duas barras: laranja para a fatia das contratações e
+acima da legenda "Figura Z - Percentual de contratação e de valor contratado do
+FNE por porte da empresa…". Em cada porte há duas barras: laranja para a fatia das contratações e
 verde para a fatia do valor investido.
 
 LEGACY: até 12/11/2026 eram duas pizzas lado a lado
@@ -41,11 +41,11 @@ PORTES_EMPRESA = (
     ("media2", "Médio II"),
     ("grande", "Grande"),
 )
-# IMPORTANT: igual à legenda "Figura z" do Doc, que sai logo abaixo do card, como
-# no gráfico de setor (`TITULO_CARD_SETOR`). O design abrevia para "Contratação e
-# de valor investido…"; com textos diferentes os dois pareciam descrever gráficos
-# distintos. Se o Doc mudar a legenda, mude aqui também.
-TITULO_CARD_PORTE = "Percentual de contratação e de valor investido por porte da empresa"
+# IMPORTANT: o título é o pedido pela revisão do Doc (comentário no
+# `*grafico_porte`, 04/12/2026), não uma cópia da legenda "Figura Z": a legenda
+# continua com "Percentual de…" e o lugar/ano. Até essa revisão os dois eram
+# iguais. Se a revisão pedir outro título, mude aqui; a legenda é do Doc.
+TITULO_CARD_PORTE = "Contratações e valor contratado do FNE por porte da empresa"
 # Cores medidas do design, as mesmas do gráfico de setor
 # (`plotting/instrumentos_sudene_setor.py`): laranja = contratações, verde = valor.
 _COR_CONTRATACOES = "#DD7402"
