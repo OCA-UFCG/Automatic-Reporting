@@ -8,7 +8,7 @@ cada valor já escalado com a unidade numa coluna irmã (`valor_contrato2021unid
 import pathlib
 from collections.abc import Callable
 
-from matplotlib.ticker import FuncFormatter, MaxNLocator
+from matplotlib.ticker import Formatter, FuncFormatter
 
 from plotting import (
     ESCALA_FONTE,
@@ -20,13 +20,18 @@ from plotting import (
     salvar_card_grafico,
 )
 from plotting.economia_renda import _reservar_espaco_rotulo_x
+from plotting.eixo_reais import (
+    DIVISOR_UNIDADE,
+    FormatadorEixoReais,
+    localizador_eixo_reais,
+    unidade_do_eixo,
+)
 from plotting.rotulos_sem_colisao import (
     Ancora,
     EstiloRotulo,
     rotular_pontos_sem_colisao,
 )
 from utils.formatting import formatar_numero_ptbr
-from utils.queries.base import escalar_valor
 
 ANOS_SERIE_FNE = (2021, 2022, 2023, 2024, 2025)
 _COR_QUANTIDADE = "#C0560F"
@@ -47,8 +52,6 @@ _MULTIPLICADOR_UNIDADE = {
     "bilhões": 1e9,
 }
 _UNIDADE_ABREVIADA = {"bilhões": "Bi", "milhões": "Mi", "mil": "mil", "": ""}
-_DIVISOR_UNIDADE = {"bilhões": 1e9, "milhões": 1e6, "mil": 1e3, "": 1.0}
-_UNIDADE_SINGULAR = {"bilhões": "bilhão", "milhões": "milhão"}
 
 
 def quantidade_de_contratacoes_por_ano(cidade: dict) -> list[float]:
@@ -178,8 +181,13 @@ def _estilizar_eixos(ax, formatar_eixo: Callable[[float], str], eixo_inteiro: bo
     # Passos 1-2-5: as marcas caem em valores com no máximo uma casa decimal
     # ("R$ 1,5 milhão"), que o formatador consegue escrever sem arredondar
     # duas marcas para o mesmo texto.
-    ax.yaxis.set_major_locator(MaxNLocator(nbins=6, steps=[1, 2, 5, 10], integer=eixo_inteiro, min_n_ticks=3))
-    ax.yaxis.set_major_formatter(FuncFormatter(lambda valor, _: formatar_eixo(valor)))
+    ax.yaxis.set_major_locator(localizador_eixo_reais(eixo_inteiro))
+    # O de reais é um Formatter (recebe as marcas para escolher as casas); o
+    # de contratações é uma função de um argumento.
+    if isinstance(formatar_eixo, Formatter):
+        ax.yaxis.set_major_formatter(formatar_eixo)
+    else:
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda valor, _: formatar_eixo(valor)))
     ax.tick_params(axis="both", length=0, colors=_COR_TEXTO, labelsize=FONTE_TICK * ESCALA_FONTE)
     # Sem esse afastamento o "0" do eixo Y fica na altura dos anos e encosta no
     # primeiro ano do eixo X ("2020").
@@ -195,26 +203,16 @@ def _formatar_contratacoes(valor: float) -> str:
 
 
 def _formatadores_de_reais(maior_valor: float) -> tuple[Callable[[float], str], Callable[[float], str]]:
-    # Unidade única para o card inteiro, escolhida pelo maior valor da série:
-    # município pequeno fica em "mil", não em "0,1 milhões".
-    _, unidade = escalar_valor(maior_valor)
-    divisor = _DIVISOR_UNIDADE[unidade]
+    # Unidade única para o card inteiro, escolhida pelo maior valor da série
+    # (ver plotting/eixo_reais.py, que o PIB total também usa).
+    unidade = unidade_do_eixo(maior_valor)
+    divisor = DIVISOR_UNIDADE[unidade]
     decimais = 1 if divisor > 1 else 0
-
-    def eixo(valor: float) -> str:
-        if valor == 0:
-            return "R$ 0"
-
-        escalado = round(valor / divisor, 1)
-        texto = formatar_numero_ptbr(escalado, decimais=0 if escalado.is_integer() else 1)
-        nome_unidade = _UNIDADE_SINGULAR.get(unidade, unidade) if escalado < 2 else unidade
-
-        return f"R$ {texto} {nome_unidade}".rstrip()
 
     def ponto(valor: float) -> str:
         return f"{formatar_numero_ptbr(valor / divisor, decimais=decimais)} {_UNIDADE_ABREVIADA[unidade]}".rstrip()
 
-    return eixo, ponto
+    return FormatadorEixoReais(maior_valor), ponto
 
 
 def gerar_grafico_quantidade_de_contratacoes(
