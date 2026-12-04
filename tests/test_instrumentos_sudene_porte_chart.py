@@ -92,14 +92,14 @@ def test_rotulos_laranja_e_verde_do_mesmo_porte_nao_se_sobrepoem():
     assert min(pior_caso) > 0
 
 
-def test_titulo_do_card_repete_a_legenda_do_doc():
+def test_titulo_do_card_e_o_pedido_pela_revisao_do_doc():
     fig = desenhar_barras_por_porte(
         percentuais_por_porte(RECIFE, "contrato_"), percentuais_por_porte(RECIFE, "valor_")
     )
     titulos = [texto.get_text() for texto in fig.texts]
     plt.close(fig)
 
-    assert "Percentual de contratação e de valor investido por porte da empresa" in titulos
+    assert "Contratações e valor contratado do FNE por porte da empresa" in titulos
 
 
 @pytest.mark.parametrize(("linha", "safe_city"), [(RECIFE, "recife_pe"), (IGACI, "igaci_al")])

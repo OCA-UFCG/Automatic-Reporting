@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from plotting import instrumentos_sudene
 from plotting.instrumentos_sudene import (
     gerar_grafico_quantidade_de_contratacoes,
     gerar_grafico_valor_investido,
@@ -82,6 +83,21 @@ def test_gera_os_cards_de_recife(tmp_path: Path, gerar, arquivo):
     assert (tmp_path / arquivo).is_file()
 
 
+def test_card_de_valor_tem_o_titulo_valor_contratado_do_fne(monkeypatch, tmp_path: Path):
+    titulos = []
+    iniciar = instrumentos_sudene.iniciar_card_grafico
+
+    def iniciar_registrando(tamanho, titulo, **opcoes):
+        titulos.append(titulo)
+        return iniciar(tamanho, titulo, **opcoes)
+
+    monkeypatch.setattr(instrumentos_sudene, "iniciar_card_grafico", iniciar_registrando)
+
+    gerar_grafico_valor_investido(RECIFE, tmp_path, "recife_pe")
+
+    assert titulos == ["Valor contratado do FNE"]
+
+
 def test_gera_card_de_valor_para_municipio_sem_contratacao_em_2021(tmp_path: Path):
     # 81 municípios da view têm 0 contratações e "0.00 reais" em 2021.
     linha = _linha_da_view(
@@ -125,3 +141,40 @@ def test_rotulo_fica_do_lado_por_onde_a_linha_nao_passa(valores, esperado):
     from plotting.instrumentos_sudene import posicao_do_rotulo
 
     assert [posicao_do_rotulo(valores, i) for i in range(len(valores))] == esperado
+
+
+def _caixas_dos_rotulos(monkeypatch, valores: list[float]):
+    figuras = []
+    monkeypatch.setattr(instrumentos_sudene, "salvar_card_grafico", lambda fig, _arquivo: figuras.append(fig))
+    formatar_eixo, formatar_ponto = instrumentos_sudene._formatadores_de_reais(max(valores))
+    instrumentos_sudene._desenhar_serie_anual(
+        "Valor contratado do FNE", valores, "#13793B", formatar_eixo, formatar_ponto, None,
+    )
+    ax = figuras[0].axes[0]
+    renderer = figuras[0].canvas.get_renderer()
+    piso = ax.transData.transform((2021, 0))[1]
+
+    return piso, [rotulo.get_window_extent(renderer) for rotulo in ax.texts]
+
+
+@pytest.mark.parametrize(
+    "valores_em_milhoes",
+    [
+        # Igarassu/PE (revisão de 04/12/2026): "26,9 Mi" e "15,5 Mi" caíam sobre
+        # o eixo e o ano 2024, por causa do salto de 2025.
+        (46.8, 26.9, 29.7, 15.5, 245.3),
+        # Benedito Leite/MA: 2022 com 0,2 Mi, praticamente em cima do zero.
+        (2.75, 0.18, 11.8, 12.53, 3.33),
+        # Itaitinga/CE: sem posição livre, 2023 voltava à preferida e cobria
+        # o rótulo de 2022.
+        (91.23, 7.54, 9.42, 37.36, 17.31),
+        # Araçás/BA: vale perto do zero entre duas subidas íngremes.
+        (0.7, 0.11, 0.36, 1.33, 0.82),
+    ],
+)
+def test_rotulos_de_valor_ficam_acima_do_eixo_e_nao_se_sobrepoem(monkeypatch, valores_em_milhoes):
+    piso, caixas = _caixas_dos_rotulos(monkeypatch, [valor * 1e6 for valor in valores_em_milhoes])
+
+    assert len(caixas) == 5
+    assert all(caixa.y0 >= piso for caixa in caixas)
+    assert not any(a.overlaps(b) for i, a in enumerate(caixas) for b in caixas[i + 1:])
