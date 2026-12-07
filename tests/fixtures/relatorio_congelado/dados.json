@@ -9303,7 +9303,11 @@
     "nm_uc_uso": "Unidades de conservação de Uso Sustentável",
     "valor_uc_uso": "1",
     "fonte_uc_uso": "CNUC (2025)",
-    "unid_uc_uso": "Unidade(s)"
+    "unid_uc_uso": "Unidade(s)",
+    "nm_uc_pct": "Território municipal em unidades de conservação",
+    "valor_uc_pct": "100.00",
+    "fonte_uc_pct": "CNUC (2025)",
+    "unid_uc_pct": "Percentual do território municipal (%)"
    }
   },
   {
@@ -9489,7 +9493,11 @@
     "nm_uc_uso": "Unidades de conservação de Uso Sustentável",
     "valor_uc_uso": "1",
     "fonte_uc_uso": "CNUC (2025)",
-    "unid_uc_uso": "Unidade(s)"
+    "unid_uc_uso": "Unidade(s)",
+    "nm_uc_pct": "Território municipal em unidades de conservação",
+    "valor_uc_pct": "0.90",
+    "fonte_uc_pct": "CNUC (2025)",
+    "unid_uc_pct": "Percentual do território municipal (%)"
    }
   },
   {
@@ -9675,7 +9683,11 @@
     "nm_uc_uso": "Unidades de conservação de Uso Sustentável",
     "valor_uc_uso": "23",
     "fonte_uc_uso": "CNUC (2025)",
-    "unid_uc_uso": "Unidade(s)"
+    "unid_uc_uso": "Unidade(s)",
+    "nm_uc_pct": "Território municipal em unidades de conservação",
+    "valor_uc_pct": "37.35",
+    "fonte_uc_pct": "CNUC (2025)",
+    "unid_uc_pct": "Percentual do território municipal (%)"
    }
   },
   {
@@ -9861,7 +9873,11 @@
     "nm_uc_uso": "Unidades de conservação de Uso Sustentável",
     "valor_uc_uso": "0",
     "fonte_uc_uso": "CNUC (2025)",
-    "unid_uc_uso": "Unidade(s)"
+    "unid_uc_uso": "Unidade(s)",
+    "nm_uc_pct": "Território municipal em unidades de conservação",
+    "valor_uc_pct": "0.44",
+    "fonte_uc_pct": "CNUC (2025)",
+    "unid_uc_pct": "Percentual do território municipal (%)"
    }
   }
  ],

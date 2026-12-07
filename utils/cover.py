@@ -92,7 +92,7 @@ _ICONE_POR_BASE = {
     "uc": "unidades_conservacao",
     "uc_pi": "protecao_integral",
     "uc_uso": "uso_sustentavel",
-    "uc_area": "area_conservacao",
+    "uc_pct": "area_conservacao",
     "nascidos": "nascidos_vivos",
     "mortalidade_infantil": "mortalidade_infantil",
     "doses": "vacinas",
@@ -177,7 +177,11 @@ INDICADORES_POR_MACROTEMA: dict[str, tuple[str, ...]] = {
     # atividade escolar) vem por último, na ordem do parágrafo de abertura do
     # Doc (1ª água, 2ª água, escolares), e não na das colunas da view.
     "hidraulica": ("cisternas", "abastecimento_humano", "irrigacao", "escolares"),
-    "meio-ambiente": ("asd", "asd_avanço", "uc", "uc_area", "uc_pi", "uc_uso"),
+    # `uc_pct` (fração do território municipal em UC) substitui `uc_area`, que
+    # somava a área inteira de toda UC que tocasse o município e por isso
+    # passava da área do próprio município (Alcântara/MA: 2.633.545 ha de UC
+    # num município de 1.168 km²). Pedido do Vini em 07/12/2026.
+    "meio-ambiente": ("asd", "asd_avanço", "uc", "uc_pct", "uc_pi", "uc_uso"),
 }
 
 
