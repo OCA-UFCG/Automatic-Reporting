@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from plotting.economia_caged import gerar_grafico_saldo_liquido
 from plotting.economia_renda import gerar_grafico_visao_mensal
 from utils.queries import economia_caged
 from utils.render.placeholders import (
@@ -129,6 +130,60 @@ def test_grafico_visao_mensal_exige_serie_com_algum_saldo():
         gerar_grafico_visao_mensal(
             {"caged_serie_mensal": [("jan", 0, 0), ("fev", 0, 0)]}, Path("/tmp"), "zerado"
         )
+
+
+def test_saldo_por_setor_sai_do_maior_para_o_menor(monkeypatch):
+    linha = _linha_mv(
+        saldo_setor_servicos=Decimal(6552), saldo_setor_construcao=Decimal(851),
+        saldo_setor_comercio=Decimal(380), saldo_setor_industria=None,
+        saldo_setor_agricultura=Decimal(-73),
+    )
+    monkeypatch.setattr(economia_caged, "executar_query_dict", lambda *a, **k: linha)
+
+    setores = economia_caged.buscar_caged_municipal("Petrolina", "PE")["caged_saldo_setores"]
+
+    # NULL é setor sem movimentação no trimestre: entra como 0.
+    assert setores == [
+        ("Serviços", Decimal(6552)), ("Construção", Decimal(851)), ("Comércio", Decimal(380)),
+        ("Indústria", 0), ("Agricultura", Decimal(-73)),
+    ]
+
+
+def test_matview_sem_colunas_de_setor_deixa_lista_vazia(monkeypatch):
+    monkeypatch.setattr(economia_caged, "executar_query_dict", lambda *a, **k: _linha_mv())
+
+    assert economia_caged.buscar_caged_municipal("Petrolina", "PE")["caged_saldo_setores"] == []
+
+
+def _cidade_com_setores(**extra) -> dict:
+    cidade = {
+        "movimentacoes_tri_atual": Decimal(29049),
+        "caged_saldo_setores": [("Serviços", 6552), ("Construção", 851), ("Agricultura", -73)],
+    }
+    cidade.update(extra)
+    return cidade
+
+
+def test_grafico_saldo_liquido_gera_png(tmp_path: Path):
+    arquivo = gerar_grafico_saldo_liquido(_cidade_com_setores(), tmp_path, "petrolina_pe")
+
+    assert arquivo == "grafico_saldo_liquido_petrolina_pe.png"
+    assert (tmp_path / arquivo).is_file()
+
+
+@pytest.mark.parametrize(
+    "cidade",
+    [
+        {},
+        _cidade_com_setores(caged_saldo_setores=[]),
+        _cidade_com_setores(movimentacoes_tri_atual=Decimal(29)),
+        _cidade_com_setores(caged_saldo_setores=[("Serviços", 0), ("Comércio", 0)]),
+    ],
+    ids=["sem_dados", "matview_sem_colunas", "menos_de_30_movimentacoes", "tudo_zerado"],
+)
+def test_grafico_saldo_liquido_nao_sai(cidade: dict, tmp_path: Path):
+    with pytest.raises(ValueError):
+        gerar_grafico_saldo_liquido(cidade, tmp_path, "sem_grafico")
 
 
 # Trecho do Doc aprovado em 12/11/2026 (texto-caged.txt), reduzido às regras que

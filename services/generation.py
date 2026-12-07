@@ -27,6 +27,7 @@ from plotting.demografia import (
     gerar_grafico_visao_historica_populacao,
 )
 from plotting.desenvolvimento_social import gerar_grafico_de_desenvolvimento_social
+from plotting.economia_caged import gerar_grafico_saldo_liquido
 from plotting.economia_renda import (
     gerar_grafico_balanca,
     gerar_grafico_exportacao,
@@ -193,6 +194,7 @@ GRAFICOS_POR_TEMA: dict[str, tuple[tuple[str, Callable[..., str], tuple[type[Exc
         ("grafico_exportacao", gerar_grafico_exportacao, _SO_VALOR),
         ("grafico_balanca", gerar_grafico_balanca, _SO_VALOR),
         ("grafico_visao_mensal", gerar_grafico_visao_mensal, _SO_VALOR),
+        ("grafico_saldo_liquido", gerar_grafico_saldo_liquido, _SO_VALOR),
     ),
     # Sem entrada em GRAFICOS_AUTO_MARCADOR de propósito: o Doc do tema traz os
     # marcadores `*grafico_...` acima de cada legenda, e é só por eles que os

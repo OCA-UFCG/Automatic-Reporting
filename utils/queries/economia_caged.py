@@ -73,9 +73,34 @@ def _serie_mensal(linha: dict) -> list[tuple[str, object, object]]:
     ]
 
 
+# Colunas saldo_setor_* da matview (pedidas ao time de dados em 07/12/2026) → rótulo
+# do eixo X da Figura Y. "Agricultura" é o nome que a base usa (nm_setores).
+_SETORES_SALDO = {
+    "servicos": "Serviços",
+    "construcao": "Construção",
+    "comercio": "Comércio",
+    "industria": "Indústria",
+    "agricultura": "Agricultura",
+}
+
+
+def _saldos_por_setor(linha: dict) -> list[tuple[str, object]]:
+    """(setor, saldo do trimestre) do maior para o menor saldo — o recorte da
+    Figura Y. Lista vazia enquanto a matview não tiver as colunas saldo_setor_*:
+    o gráfico some e o resto do relatório sai igual. NULL é setor sem movimentação."""
+    if not any(f"saldo_setor_{chave}" in linha for chave in _SETORES_SALDO):
+        return []
+    saldos = [
+        (rotulo, linha.get(f"saldo_setor_{chave}") or 0)
+        for chave, rotulo in _SETORES_SALDO.items()
+    ]
+    return sorted(saldos, key=lambda setor: setor[1], reverse=True)
+
+
 def buscar_caged_municipal(nome_municipio: str, sigla_uf: str) -> dict | None:
     """Marcadores CAGED do município (`economia.$saldo_tri_atual` etc.) mais
-    `caged_serie_mensal` para o gráfico. None sem banco ou sem a linha."""
+    `caged_serie_mensal` e `caged_saldo_setores` para os gráficos. None sem banco
+    ou sem a linha."""
     if not nome_municipio or not sigla_uf:
         return None
 
@@ -110,4 +135,5 @@ def buscar_caged_municipal(nome_municipio: str, sigla_uf: str) -> dict | None:
         if coluna not in _COLUNAS_IDENTIFICACAO
     }
     marcadores["caged_serie_mensal"] = _serie_mensal(linha)
+    marcadores["caged_saldo_setores"] = _saldos_por_setor(linha)
     return marcadores
