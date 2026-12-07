@@ -793,9 +793,9 @@
      {
       "fonte": "CNUC (2025)",
       "icone": "area_conservacao",
-      "nome": "Área total de unidades de conservação",
-      "rodape": "Extensão territorial",
-      "valor": "419,52 ha"
+      "nome": "Território municipal em unidades de conservação",
+      "rodape": "Percentual do território municipal (%)",
+      "valor": "0,44%"
      },
      {
       "fonte": "CNUC (2025)",
@@ -1276,6 +1276,7 @@
    "fonte_superior_com": "Censo demográfico (IBGE, 2022)",
    "fonte_uc": "CNUC (2025)",
    "fonte_uc_area": "CNUC (2025)",
+   "fonte_uc_pct": "CNUC (2025)",
    "fonte_uc_pi": "CNUC (2025)",
    "fonte_uc_uso": "CNUC (2025)",
    "fonte_unidade_basica": "CNES (2025)",
@@ -1440,6 +1441,7 @@
    "nm_superior_com": "Superior completo",
    "nm_uc": "Quantidade de unidades de conservação",
    "nm_uc_area": "Área total de unidades de conservação",
+   "nm_uc_pct": "Território municipal em unidades de conservação",
    "nm_uc_pi": "Unidades de conservação de Proteção Integral",
    "nm_uc_uso": "Unidades de conservação de Uso Sustentável",
    "nm_unidade_basica": "Unidades Básicas de Saúde (UBS)",
@@ -1743,6 +1745,7 @@
    "unid_superior_com": "Percentual da população",
    "unid_uc": "Unidade(s)",
    "unid_uc_area": "Extensão territorial",
+   "unid_uc_pct": "Percentual do território municipal (%)",
    "unid_uc_pi": "Unidade(s)",
    "unid_uc_uso": "Unidade(s)",
    "unid_unidade_basica": "Unidade(s)",
@@ -1833,6 +1836,7 @@
    "valor_secao_importado_unid2": "milhão",
    "valor_uc": "1",
    "valor_uc_area": "419,52 ha",
+   "valor_uc_pct": "0.44",
    "valor_uc_pi": "1",
    "valor_uc_uso": "0",
    "valor_unidade_basica": "101",

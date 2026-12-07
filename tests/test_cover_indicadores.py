@@ -176,6 +176,10 @@ def test_cards_de_meio_ambiente_com_os_textos_reais_da_view():
         "valor_uc_area": "42470.09",
         "fonte_uc_area": "CNUC (2025)",
         "unid_uc_area": "Extensão territorial (ha)",
+        "nm_uc_pct": "Território municipal em unidades de conservação",
+        "valor_uc_pct": "12.50",
+        "fonte_uc_pct": "CNUC (2025)",
+        "unid_uc_pct": "Percentual do território municipal (%)",
     }
 
     cards = {
@@ -187,7 +191,10 @@ def test_cards_de_meio_ambiente_com_os_textos_reais_da_view():
     assert cards[
         "Variação da área suscetível à desertificação no município"
     ]["valor"] == "-49,99 km²"
-    assert cards["Área das unidades de conservação"]["valor"] == "42.470,09 ha"
+    assert cards["Território municipal em unidades de conservação"]["valor"] == "12,50%"
+    # O card de área somava UCs inteiras e passava da área do município; saiu
+    # da capa no lugar da fração do território (07/12/2026).
+    assert "Área das unidades de conservação" not in cards
     assert cards["Quantidade de unidades de conservação"]["rodape"] == "Unidade(s)"
 
 
