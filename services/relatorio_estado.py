@@ -18,9 +18,10 @@ gráficos, e a menção "(Figura X)" do Doc some como num gráfico sem dado.
 Primeira página do estado desde 13/11/2026 (Apresentação, cards de área e população,
 Características Gerais): Doc próprio, services/primeira_pagina_estado.py.
 
-Mapa de localização desde 17/11/2026, só no modo congelado (beta): um PNG por unidade na
-pasta congelada (relatorio_congelado.mapa_da_unidade). Fora dele, o relatório segue sem
-mapa: o shapefile lido hoje é por município.
+Mapa de localização desde 17/11/2026, primeiro só no modo congelado (beta). Desde
+10/12/2026 vem do repositório, com ou sem modo congelado: um PNG por unidade em
+config.MAPAS_UNIDADE_DIR (mapa_da_unidade). Os mapas municipais vêm de outro lugar
+(MAPAS_DIR, volume da VM).
 
 Os cards do tema ("Panorama de indicadores") vêm do próprio Doc estadual desde
 11/11/2026: pares rótulo / `$campo` resolvidos contra a linha da matview
@@ -36,6 +37,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
+import config
 from config import OUTPUT_DIR
 from services import relatorio_congelado
 from services.cache import (
@@ -130,6 +132,19 @@ class TemaDoEstado:
     secoes: SecoesTema
 
 
+def mapa_da_unidade(unidade: str, nome: str) -> str | None:
+    """O mapa de localização da unidade copiado para OUTPUT_DIR (`mapa_<sufixo>.png`), ou
+    None se não há PNG: aí o relatório sai sem mapa, como antes de 17/11/2026.
+
+    Ex.: mapa_da_unidade("estado", "Paraíba") == "mapa_estado_para_ba.png"
+    """
+    png = config.MAPAS_UNIDADE_DIR / unidade / f"{relatorio_congelado.nome_de_arquivo(nome)}.png"
+    if not png.is_file():
+        return None
+    destino = f"mapa_{nome_de_arquivo_da_unidade(unidade, nome)}.png"
+    return relatorio_congelado.copiar_atomico(png, OUTPUT_DIR, destino)
+
+
 def nome_da_unidade_ou_404(unidade: str, nome: str) -> str:
     """Nome canônico da unidade pedida, ou 404 com o nome recebido."""
     config = UNIDADES_DO_RELATORIO[unidade]
@@ -191,14 +206,9 @@ async def gerar_relatorio_unidade_handler(
 
 
 async def _gerar(unidade: str, nome: str, slugs: list[str], safe_report: str) -> HTMLResponse:
-    # Mapa de localização só no modo congelado (17/11/2026). Escopo de render, como no
-    # municipal: o contador de figuras vive num ContextVar. Com mapa, ele é a Figura 1;
-    # sem mapa, a Figura 1 é o primeiro gráfico do Doc.
-    mapa = (
-        relatorio_congelado.mapa_da_unidade(unidade, nome, OUTPUT_DIR, nome_de_arquivo_da_unidade(unidade, nome))
-        if relatorio_congelado.ativo()
-        else None
-    )
+    # Escopo de render, como no municipal: o contador de figuras vive num ContextVar.
+    # Com mapa, ele é a Figura 1; sem mapa, a Figura 1 é o primeiro gráfico do Doc.
+    mapa = mapa_da_unidade(unidade, nome)
     reset_figura_contador(com_mapa=mapa is not None)
     # Fuso fixo: o container roda em UTC (ver gerar_relatorio_handler).
     gerado_em = datetime.now(ZoneInfo("America/Fortaleza"))

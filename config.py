@@ -13,6 +13,9 @@ CITIES_FILE = BASE_DIR / "citys.txt"
 # Pasta de mapas PNG pré-gerados (1 por município). Montada como volume na VM;
 # ver docker-compose.yml. Substitui a geração via shapefile em runtime.
 MAPAS_DIR = BASE_DIR / "mapas" / "Mapas_png"
+# Mapa de localização dos relatórios de estado e de área: 13 PNGs no repositório, um por
+# unidade (<estado|area>/<nome_de_arquivo>.png), feitos pela equipe de dados em 26/11/2026.
+MAPAS_UNIDADE_DIR = BASE_DIR / "assets" / "mapas-unidade"
 
 load_dotenv(dotenv_path=BASE_DIR / ".config")
 load_dotenv(dotenv_path=BASE_DIR / ".env", override=True)

@@ -57,6 +57,8 @@ def pasta(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     gravar("congelado/estado/caract-mun/paraiba.json", json.dumps({"linha": {"estado": "Paraíba", "area": "56467.243"}}))
 
     monkeypatch.setattr(config, "RELATORIO_CONGELADO_DIR", str(tmp_path))
+    # Os mapas vêm do repositório desde 10/12/2026; aqui, de mapas/ na pasta do teste.
+    monkeypatch.setattr(config, "MAPAS_UNIDADE_DIR", tmp_path / "mapas")
     monkeypatch.setattr(relatorio_estado, "OUTPUT_DIR", tmp_path / "output")
     for alvo, nome in [
         (relatorio_estado, "carregar_texto_do_docs"),

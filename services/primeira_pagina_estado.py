@@ -11,9 +11,10 @@ mesmo formato dos Docs de tema.
 Sem a variável configurada ou sem a linha do estado, a capa fica como antes: os blocos
 de capa do Doc do primeiro tema (services/relatorio_estado.py, capa_da_unidade).
 
-Mapa de localização desde 17/11/2026, só no modo congelado (beta): um PNG por unidade na
-pasta congelada, que vira a Figura 1. Sem mapa, a menção "(Figura X)" do texto sai (ver
-_sem_mencao_ao_mapa). No modo congelado a primeira página de estado e de área também vem
+Mapa de localização desde 17/11/2026 (do repositório desde 10/12/2026, ver
+relatorio_estado.mapa_da_unidade): um PNG por unidade, que vira a Figura 1. Com mapa, a
+menção "(Figura X)" do Doc vira "(Figura 1)" e a legenda é a do Doc; sem mapa, a menção
+sai (ver _sem_mencao_ao_mapa). No modo congelado a primeira página de estado e de área também vem
 de um texto estático (primeira_pagina_da_unidade). A área tem o seu Doc desde 23/11/2026
 (services/primeira_pagina_area.py), convertido para o formato deste módulo.
 """
@@ -43,7 +44,6 @@ from utils.render.placeholders import (
 from utils.render.renderer import (
     _legenda_mapa_localizacao_html,
     render_descricao_tema_html,
-    resolver_referencia_figura_do_mapa,
 )
 
 logger = logging.getLogger(__name__)
@@ -64,16 +64,15 @@ _ICONE_DO_ROTULO = {"Área territorial": "area", "População residente": "popul
 _CAMPO_DO_CARD = re.compile(r"\$(\w+)")
 # "56.467,243 km²" → valor "56.467,243", sufixo "km²": a capa desenha a unidade menor.
 _VALOR_COM_UNIDADE = re.compile(r"^(.*\d)\s+(\D+)$")
-# WARNING: sem mapa, a menção ao mapa ("Alagoas (Figura X) possui…") cairia no contador
-# de figuras e roubaria o número do primeiro gráfico do relatório. Quando o mapa do
-# estado existir, trocar por resolver_referencia_figura_do_mapa (utils/render/renderer.py),
-# como no municipal.
+# WARNING: a menção ao mapa ("Alagoas (Figura X) possui…") não pode cair no contador de
+# figuras, ou roubaria o número do primeiro gráfico do relatório. Com mapa ela vira
+# "(Figura 1)"; sem mapa, sai (montar_primeira_pagina).
 _MENCAO_AO_MAPA = re.compile(r"\s*\(Figura\s+X\)")
 # "Figura X – Localização da Paraíba (PB)." depois do bloco resumo_cidade.
 _LEGENDA_DO_MAPA = re.compile(r"(?im)^[ \t]*Figura\s+\S+\s*[–-]\s*Localiza[cç][aã]o\b.*$")
 
 
-async def primeira_pagina_do_estado(estado: str, safe_report: str) -> dict[str, object]:
+async def primeira_pagina_do_estado(estado: str, safe_report: str, mapa: str | None = None) -> dict[str, object]:
     """As chaves da capa que o Doc da primeira página preenche, ou {} quando a
     variável não está configurada ou o estado não está em est_caract_mun.
 
@@ -94,7 +93,7 @@ async def primeira_pagina_do_estado(estado: str, safe_report: str) -> dict[str, 
         texto_do_doc = await carregar_texto_do_docs(CARACTERISTICAS_ESTADO_DOCS_URL)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err)) from err
-    return montar_primeira_pagina(texto_do_doc, linha, safe_report)
+    return montar_primeira_pagina(texto_do_doc, linha, safe_report, mapa=mapa, nome=estado)
 
 
 async def primeira_pagina_da_unidade(
@@ -110,19 +109,22 @@ async def primeira_pagina_da_unidade(
         texto = relatorio_congelado.primeira_pagina(unidade, nome)
         if texto is not None:
             return montar_primeira_pagina(texto, {}, safe_report, mapa=mapa, nome=nome)
-    capa = await _primeira_pagina_do_doc(unidade, nome, safe_report)
-    if mapa:
-        # Sem texto estático, o mapa ainda é a Figura 1 (o contador já contou com ele).
+    capa = await _primeira_pagina_do_doc(unidade, nome, safe_report, mapa)
+    if mapa and "mapa_principal" not in capa:
+        # Sem Doc de primeira página, o mapa ainda é a Figura 1 (o contador já contou com
+        # ele), com a legenda genérica.
         capa["mapa_principal"] = figura_do_mapa(mapa, None, nome)
     return capa
 
 
-async def _primeira_pagina_do_doc(unidade: str, nome: str, safe_report: str) -> dict[str, object]:
+async def _primeira_pagina_do_doc(
+    unidade: str, nome: str, safe_report: str, mapa: str | None
+) -> dict[str, object]:
     """O Doc de primeira página da unidade: estado e área têm o seu; município não passa aqui."""
     if unidade == "estado":
-        return await primeira_pagina_do_estado(nome, safe_report)
+        return await primeira_pagina_do_estado(nome, safe_report, mapa)
     if unidade == "area":
-        return await primeira_pagina_da_area(nome, safe_report)
+        return await primeira_pagina_da_area(nome, safe_report, mapa)
     return {}
 
 
@@ -170,8 +172,15 @@ def montar_primeira_pagina(
         capa["metricas"] = metricas
     if mapa:
         legenda = _LEGENDA_DO_MAPA.search(resto)
-        capa["mapa_principal"] = figura_do_mapa(mapa, legenda.group(0).strip() if legenda else None, nome)
-        resumo = resolver_referencia_figura_do_mapa(resumo) if resumo else resumo
+        # A legenda do Doc tem campos ("Localização geral.$uf_de"); a do texto estático, não.
+        legenda_resolvida = (
+            substituir_placeholders(legenda.group(0).strip(), contexto, NAMESPACE_PRIMEIRA_PAGINA) if legenda else None
+        )
+        capa["mapa_principal"] = figura_do_mapa(mapa, legenda_resolvida, nome)
+        # Todas as menções, e não só a primeira (resolver_referencia_figura_do_mapa): o Doc
+        # tem um parágrafo por unidade, e a primeira menção pode estar num que a condição
+        # descarta. A que fica cairia no contador e roubaria o número do primeiro gráfico.
+        resumo = _MENCAO_AO_MAPA.sub(" (Figura 1)", resumo) if resumo else resumo
     else:
         resumo = _sem_mencao_ao_mapa(resumo)
     blocos = (("relatorio_geral", apresentacao), ("resumo_cidade", resumo))

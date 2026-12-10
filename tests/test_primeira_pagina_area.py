@@ -195,3 +195,17 @@ def test_relatorio_da_area_leva_a_primeira_pagina_para_a_capa(
     assert [m["rotulo"] for m in capa["metricas"]] == ["Área territorial", "População residente"]
     assert capa["relatorio_geral"].startswith("Este relatório apresenta um panorama da Caatinga")
     assert any("No bioma Caatinga" in parte for parte in capa["resumo_cidade_html"])
+
+
+def test_com_mapa_a_mencao_vira_figura_1_e_a_legenda_e_a_do_doc(
+    ambiente_de_area, primeira_pagina_de_area_configurada  # noqa: F811
+):
+    """Fora do modo congelado (10/12/2026): o mapa do repositório entra pelo Doc."""
+    _, _, ssr, _ = ambiente_de_area
+
+    asyncio.run(relatorio_estado.gerar_relatorio_unidade_handler("area", "Caatinga", "demografia"))
+
+    capa = ssr.props["cover"]
+    assert "No bioma Caatinga (Figura 1), a leitura territorial" in " ".join(capa["resumo_cidade_html"])
+    assert "Figura 1 – Localização da Caatinga." in capa["mapa_principal"]
+    assert 'src="/output/mapa_area_caatinga.png"' in capa["mapa_principal"]
