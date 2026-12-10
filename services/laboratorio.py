@@ -183,8 +183,9 @@ def conferir_municipio(
     """Texto final do tema num município (em texto e em HTML de relatório), as
     versões avaliadas (condição, disparou) na ordem do texto e os campos que ficaram
     crus. `graficos`: os gerados de verdade (graficos_do_municipio); sem eles, supõe
-    todo gráfico gerado (html_do_tema). `com_mapa=False` para estado e área, que não
-    têm mapa: a primeira legenda sai como Figura 1, como no relatório da unidade."""
+    todo gráfico gerado (html_do_tema). `com_mapa=False` só para uma unidade sem mapa:
+    a primeira legenda sai como Figura 1. Desde 10/12/2026 estado e área têm mapa
+    (relatorio_estado.mapa_da_unidade), e o primeiro gráfico é a Figura 2, como no município."""
     with registrar_versoes() as versoes:
         html = html_do_tema(descricao_tema, contexto, slug, graficos, com_mapa)
     partes = [texto for texto in map(html_para_texto, html) if texto]
@@ -434,9 +435,7 @@ def texto_do_municipio(
     else:
         # Área: sem gráfico também no relatório; "(Figura X)" some como num gráfico sem dado.
         graficos = {}
-    resultado = conferir_municipio(
-        secoes.descricao_tema or "", contexto, slug, graficos, com_mapa=unidade == "municipio"
-    )
+    resultado = conferir_municipio(secoes.descricao_tema or "", contexto, slug, graficos)
     resto = secoes.resto
     if unidade != "municipio":
         # No relatório da unidade, o "Panorama de indicadores" do Doc vira os cards do
@@ -457,7 +456,7 @@ def texto_do_municipio(
         # ponytail: recomeça a numeração em vez de continuar a do tema; o resto quase
         # nunca tem figura quando o tema tem.
         def resto_html() -> str:
-            reset_figura_contador(com_mapa=unidade == "municipio")
+            reset_figura_contador()
             return texto_para_html(resto, contexto, namespace=slug)
 
         resultado["html"].append(copy_context().run(resto_html))

@@ -36,14 +36,14 @@ _LEMBRETE_DE_FIGURA = re.compile(r"(?im)^[ \t]*\*\s*inserir\s+figura\b.*$")
 # "Figura 1 – Localização do Nordeste.": a legenda do mapa sai do texto e volta depois
 # do bloco, onde montar_primeira_pagina a procura.
 _LEGENDA_DO_MAPA = re.compile(r"(?im)^[ \t]*Figura\s+\S+\s*[–-]\s*Localiza[cç][aã]o\b.*$")
-# WARNING: o Doc de área escreve "(Figura 1)", mas o 1 é do mapa. Sem mapa (gamma), só
+# WARNING: o Doc de área escreve "(Figura 1)", mas o 1 é do mapa. Sem mapa, só
 # "(Figura X)" é apagado (primeira_pagina_estado._MENCAO_AO_MAPA); um "(Figura 1)" fixo
 # apontaria para o primeiro gráfico do relatório. Na primeira página a única figura é o
 # mapa, então trocar o número por X é seguro.
 _FIGURA_UM = re.compile(r"\bFigura\s+1\b")
 
 
-async def primeira_pagina_da_area(area: str, safe_report: str) -> dict[str, object]:
+async def primeira_pagina_da_area(area: str, safe_report: str, mapa: str | None = None) -> dict[str, object]:
     """As chaves da capa que o Doc da primeira página de área preenche, ou {} quando a
     variável não está configurada ou a área não está no banco.
 
@@ -64,7 +64,12 @@ async def primeira_pagina_da_area(area: str, safe_report: str) -> dict[str, obje
     # linha em branco, e o Nordeste tem dois parágrafos seguidos; isolando, o segundo
     # sairia nas quatro áreas.
     return primeira_pagina_estado.montar_primeira_pagina(
-        marcar_blocos_da_primeira_pagina(texto_do_doc), linha, safe_report, isolar_condicoes=False
+        marcar_blocos_da_primeira_pagina(texto_do_doc),
+        linha,
+        safe_report,
+        mapa=mapa,
+        nome=area,
+        isolar_condicoes=False,
     )
 
 

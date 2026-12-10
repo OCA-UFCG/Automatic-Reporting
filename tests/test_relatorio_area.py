@@ -71,6 +71,8 @@ async def _doc_fake(_url: str) -> str:
 @pytest.fixture
 def ambiente_de_area(tmp_path, monkeypatch):
     monkeypatch.setattr(generation, "OUTPUT_DIR", tmp_path)
+    # O mapa da unidade é copiado para cá (relatorio_estado.mapa_da_unidade).
+    monkeypatch.setattr(relatorio_estado, "OUTPUT_DIR", tmp_path)
     monkeypatch.setattr(cache, "OUTPUT_DIR", tmp_path)
     monkeypatch.setattr(cache, "DATA_VERSION_FILE", tmp_path / ".data_version")
     monkeypatch.setattr(generation, "_gerar_pdf", _pdf_fake)

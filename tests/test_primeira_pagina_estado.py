@@ -147,3 +147,17 @@ def test_relatorio_do_estado_leva_a_primeira_pagina_para_a_capa(
     assert [m["rotulo"] for m in capa["metricas"]] == ["Área territorial", "População residente"]
     assert capa["relatorio_geral"].startswith("Este relatório apresenta um panorama da Paraíba")
     assert any("João Pessoa" in parte for parte in capa["resumo_cidade_html"])
+
+
+def test_com_mapa_a_mencao_vira_figura_1_e_a_legenda_e_a_do_doc(
+    ambiente_estadual, primeira_pagina_configurada  # noqa: F811
+):
+    """Fora do modo congelado (10/12/2026): o mapa do repositório entra pelo Doc."""
+    _, _, ssr = ambiente_estadual
+
+    asyncio.run(relatorio_estado.gerar_relatorio_estado_handler("Paraíba", "demografia"))
+
+    capa = ssr.props["cover"]
+    assert "A Paraíba (Figura 1) tem João Pessoa" in " ".join(capa["resumo_cidade_html"])
+    assert "Figura 1 – Localização da Paraíba (PB)." in capa["mapa_principal"]
+    assert 'src="/output/mapa_estado_para_ba.png"' in capa["mapa_principal"]

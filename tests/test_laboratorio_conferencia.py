@@ -658,7 +658,8 @@ def test_previa_de_estado_sai_como_o_relatorio_de_estado(monkeypatch, snapshot_e
 
     assert pedidos and pedidos[0][:2] == ("demografia", "O Ceará")
     assert pedidos[0][2].startswith("lab_estado_cear")
-    assert "teste.png" in html and "Figura 1" in html and "Figura 2" not in html
+    # O mapa do estado é a Figura 1 no relatório (10/12/2026): o gráfico é a Figura 2.
+    assert "teste.png" in html and "Figura 2" in html and "Figura 1" not in html
     assert "Panorama de indicadores" in html and "<strong>População</strong>: 5" in html
     assert "demografia.$uf_pop" not in html
     assert html.index("Apresentação de Ceará") < html.index("O Ceará tem um gráfico")
