@@ -65,9 +65,6 @@ jobs:
   push-beta:
     needs: build-image
     runs-on: [self-hosted, datane-beta-runner]
-    env:
-      # Pasta da VM com o relatório congelado de estado e área (copiada à mão).
-      PASTA_CONGELADA: /home/ubuntu/relatorio-congelado
 
     steps:
       - name: Checkout repository
@@ -244,31 +241,6 @@ jobs:
             exit 1
           fi
 
-      # Relatório de estado e de área em modo congelado (16/11/2026): textos, linhas e
-      # gráficos estáticos ficam numa pasta da VM, copiada à mão (não vêm do git), e
-      # entram read-only no container. Sem ela, estado e área sumiriam do relatório
-      # em silêncio; por isso o deploy para aqui. Ver services/relatorio_congelado.py.
-      # Efeito colateral aceito: sem a pasta, nenhum deploy do beta passa (nem um
-      # hotfix do municipal), inclusive num rollback.
-      - name: Validate frozen report folder
-        shell: bash
-        run: |
-          PASTA="${{ env.PASTA_CONGELADA }}"
-          if [ ! -d "$PASTA" ]; then
-            echo "Pasta congelada $PASTA não existe na VM: copie textos/, congelado/, graficos/ e mapas/ antes do deploy."
-            exit 1
-          fi
-          TEXTOS=$(find "$PASTA/textos" -name "*.txt" 2>/dev/null | wc -l || true)
-          LINHAS=$(find "$PASTA/congelado" -name "*.json" 2>/dev/null | wc -l || true)
-          PNGS=$(find "$PASTA/graficos" -name "*.png" 2>/dev/null | wc -l || true)
-          MAPAS=$(find "$PASTA/mapas" -name "*.png" 2>/dev/null | wc -l || true)
-          echo "Textos: $TEXTOS / linhas: $LINHAS / PNGs: $PNGS / mapas: $MAPAS em $PASTA"
-          # 113 textos = 100 de tema + 13 de primeira página (17/11/2026).
-          if [ "$TEXTOS" -lt 113 ] || [ "$LINHAS" -lt 122 ] || [ "$PNGS" -lt 257 ] || [ "$MAPAS" -lt 13 ]; then
-            echo "Esperado >= 113 textos, >= 122 linhas, >= 257 PNGs e >= 13 mapas na pasta congelada."
-            exit 1
-          fi
-
       - name: Pull the latest beta image
         run: sudo docker pull ${{ vars.DOCKER_IMAGE_BETA }}:${{ github.ref_name }}
 
@@ -283,12 +255,28 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_PORT: ${{ secrets.DB_PORT }}
           DB_SSLMODE: ${{ secrets.DB_SSLMODE }}
+          DEMOGRAFIA_ESTADO_DOCS_URL: ${{ secrets.DEMOGRAFIA_ESTADO_DOCS_URL }}
+          EDUCACAO_ESTADO_DOCS_URL: ${{ secrets.EDUCACAO_ESTADO_DOCS_URL }}
+          SAUDE_ESTADO_DOCS_URL: ${{ secrets.SAUDE_ESTADO_DOCS_URL }}
+          ECONOMIA_RENDA_ESTADO_DOCS_URL: ${{ secrets.ECONOMIA_RENDA_ESTADO_DOCS_URL }}
+          SANEAMENTO_ESTADO_DOCS_URL: ${{ secrets.SANEAMENTO_ESTADO_DOCS_URL }}
+          HIDRAULICA_ESTADO_DOCS_URL: ${{ secrets.HIDRAULICA_ESTADO_DOCS_URL }}
+          DESENVOLVIMENTO_SOCIAL_ESTADO_DOCS_URL: ${{ secrets.DESENVOLVIMENTO_SOCIAL_ESTADO_DOCS_URL }}
+          MEIO_AMBIENTE_ESTADO_DOCS_URL: ${{ secrets.MEIO_AMBIENTE_ESTADO_DOCS_URL }}
           CARACTERISTICAS_ESTADO_DOCS_URL: ${{ secrets.CARACTERISTICAS_ESTADO_DOCS_URL }}
+          CARACTERISTICAS_AREA_DOCS_URL: ${{ secrets.CARACTERISTICAS_AREA_DOCS_URL }}
+          DEMOGRAFIA_AREA_DOCS_URL: ${{ secrets.DEMOGRAFIA_AREA_DOCS_URL }}
+          EDUCACAO_AREA_DOCS_URL: ${{ secrets.EDUCACAO_AREA_DOCS_URL }}
+          SAUDE_AREA_DOCS_URL: ${{ secrets.SAUDE_AREA_DOCS_URL }}
+          ECONOMIA_RENDA_AREA_DOCS_URL: ${{ secrets.ECONOMIA_RENDA_AREA_DOCS_URL }}
+          SANEAMENTO_AREA_DOCS_URL: ${{ secrets.SANEAMENTO_AREA_DOCS_URL }}
+          HIDRAULICA_AREA_DOCS_URL: ${{ secrets.HIDRAULICA_AREA_DOCS_URL }}
+          MEIO_AMBIENTE_AREA_DOCS_URL: ${{ secrets.MEIO_AMBIENTE_AREA_DOCS_URL }}
           DESENVOLVIMENTO_SOCIAL_AREA_DOCS_URL: ${{ secrets.DESENVOLVIMENTO_SOCIAL_AREA_DOCS_URL }}
         run: |
-          # RELATORIO_CONGELADO_DIR: estado e área leem a pasta congelada (sem banco).
-          # CARACTERISTICAS_ESTADO_DOCS_URL: primeira página do estado (linha congelada).
-          # DESENVOLVIMENTO_SOCIAL_AREA_DOCS_URL: Doc fixo de DS, só no Nordeste.
+          # <TEMA>_ESTADO_DOCS_URL e <TEMA>_AREA_DOCS_URL: Docs de estado e de área, os
+          # mesmos do gamma (ver cd-gamma.yaml). CARACTERISTICAS_*: a primeira página.
+          # Sem LABORATORIO_HABILITADO: o Laboratório de Temas é só do gamma.
           sudo docker run \
             --name ${{ vars.CONTAINER_NAME_BETA }} \
             --restart unless-stopped \
@@ -298,7 +286,6 @@ jobs:
             -v ${{ vars.VOLUME_NAME }}:/app/output \
             -v ${{ vars.MAP_SHAPE_VOLUME_NAME }}:/app/map_shape \
             -v ${{ vars.MAPAS_VOLUME_NAME }}:/app/mapas/Mapas_png:ro \
-            -v "${{ env.PASTA_CONGELADA }}":/app/relatorio_congelado:ro \
             --network ${{ vars.NETWORK_NAME }} \
             --add-host=host.docker.internal:host-gateway \
             -e DB_HOST="$DB_HOST" \
@@ -307,8 +294,23 @@ jobs:
             -e DB_PASSWORD="$DB_PASSWORD" \
             -e DB_PORT="$DB_PORT" \
             -e DB_SSLMODE="$DB_SSLMODE" \
-            -e RELATORIO_CONGELADO_DIR=/app/relatorio_congelado \
+            -e DEMOGRAFIA_ESTADO_DOCS_URL="$DEMOGRAFIA_ESTADO_DOCS_URL" \
+            -e EDUCACAO_ESTADO_DOCS_URL="$EDUCACAO_ESTADO_DOCS_URL" \
+            -e SAUDE_ESTADO_DOCS_URL="$SAUDE_ESTADO_DOCS_URL" \
+            -e ECONOMIA_RENDA_ESTADO_DOCS_URL="$ECONOMIA_RENDA_ESTADO_DOCS_URL" \
+            -e SANEAMENTO_ESTADO_DOCS_URL="$SANEAMENTO_ESTADO_DOCS_URL" \
+            -e HIDRAULICA_ESTADO_DOCS_URL="$HIDRAULICA_ESTADO_DOCS_URL" \
+            -e DESENVOLVIMENTO_SOCIAL_ESTADO_DOCS_URL="$DESENVOLVIMENTO_SOCIAL_ESTADO_DOCS_URL" \
+            -e MEIO_AMBIENTE_ESTADO_DOCS_URL="$MEIO_AMBIENTE_ESTADO_DOCS_URL" \
             -e CARACTERISTICAS_ESTADO_DOCS_URL="$CARACTERISTICAS_ESTADO_DOCS_URL" \
+            -e CARACTERISTICAS_AREA_DOCS_URL="$CARACTERISTICAS_AREA_DOCS_URL" \
+            -e DEMOGRAFIA_AREA_DOCS_URL="$DEMOGRAFIA_AREA_DOCS_URL" \
+            -e EDUCACAO_AREA_DOCS_URL="$EDUCACAO_AREA_DOCS_URL" \
+            -e SAUDE_AREA_DOCS_URL="$SAUDE_AREA_DOCS_URL" \
+            -e ECONOMIA_RENDA_AREA_DOCS_URL="$ECONOMIA_RENDA_AREA_DOCS_URL" \
+            -e SANEAMENTO_AREA_DOCS_URL="$SANEAMENTO_AREA_DOCS_URL" \
+            -e HIDRAULICA_AREA_DOCS_URL="$HIDRAULICA_AREA_DOCS_URL" \
+            -e MEIO_AMBIENTE_AREA_DOCS_URL="$MEIO_AMBIENTE_AREA_DOCS_URL" \
             -e DESENVOLVIMENTO_SOCIAL_AREA_DOCS_URL="$DESENVOLVIMENTO_SOCIAL_AREA_DOCS_URL" \
             -d ${{ vars.DOCKER_IMAGE_BETA }}:${{ github.ref_name }}
 
