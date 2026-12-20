@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## Project
 
 Automatic-Reporting is SUDENE's municipal report generator: a FastAPI service that
@@ -67,16 +65,11 @@ renames — needs no checkpoint.
 
 ```bash
 cp .env.example .env         # fill in CSV/Doc URLs and DB connection; never commit it
-pip install -r requirements.txt
 npm install                  # root workspaces: frontend + report
 npm run build -w report      # SSR bundle (report/ssr-dist) — required before the API renders
 npm run build -w frontend    # browser SPA
 
 uvicorn main:app --reload    # http://localhost:8000 ; spawns the node SSR server on startup
-python -m pytest             # test suite
-python -m pytest tests/test_saneamento_chart.py -q   # single file
-ruff check .                 # lint (the CI gate)
-ruff check plotting/saneamento.py                    # single file
 ```
 
 To generate a report by hand: `GET /relatorio/{cidade}?macrotema=saneamento` (e.g.
@@ -94,34 +87,11 @@ Validation before finishing a change:
 - `npm run build -w report` — after editing anything under `report/src` (the SSR
   React components); the running API uses the built bundle, not the source.
 
-CI (`.github/workflows/ci.yaml`) runs `python -m pytest`, `ruff check .`, builds the
-bundles, and health-checks the API.
-
 ## Architecture
 
-Read `docs/ARCHITECTURE.md` for the full flow. The short version — a report is one pass
-through these layers, orchestrated by `services/generation.py:gerar_relatorio_handler`:
-
-- **Data** — `utils/queries/<tema>.py` holds `buscar_*` functions (pure: take
-  `nome_municipio, sigla_uf`, return a flat `{placeholder: valor}` dict, or `None`).
-  `utils/queries/perfil_municipal.py` reads the primary source — the
-  `relatorios_auto.vw_perfil_*` view per macrotheme; CSV (Google Sheets) is the
-  fallback. `utils/queries/base.py` runs the SQL; `utils/database.py` connects from
-  `.env`. The merged row is the report's `contexto`.
-- **Prose** — `utils/external/docs.py` fetches and caches the macrotheme's Google Doc
-  (export as txt, ETag cache in `output/docs_cache/`) and slices it by block marker.
-- **Render** — `utils/render/placeholders.py` resolves `$campo` (and `namespace.$campo`)
-  against the `contexto`, plus editorial conditionals and aliases;
-  `utils/render/renderer.py` turns the template text into HTML (headings, lists,
-  charts, the region map).
-- **Charts** — `plotting/<tema>.py`, matplotlib, one function per chart, reading either
-  a flat row from `contexto` or a `*_serie` list. Wired into `graficos_por_placeholder`
-  in `services/generation.py`.
-- **SSR + PDF** — `utils/ssr.py` renders the React report (`report/`) via a persistent
-  node server started at FastAPI startup; `services/pdf.py` converts the HTML to PDF
-  with WeasyPrint.
-- **Metadata** — `utils/data/macrotemas.py` describes the eight macrotemas (name,
-  color, Doc/CSV env keys, section number).
+Read `docs/ARCHITECTURE.md` for the pipeline (data → Docs → placeholders → React SSR
+→ PDF), the directory map and the SSR props. Entry point:
+`services/generation.py:gerar_relatorio_handler`.
 
 ## Guards you must not soften
 
@@ -151,63 +121,33 @@ through these layers, orchestrated by `services/generation.py:gerar_relatorio_ha
 - **The map needs shapefiles that aren't in the repo** (`scripts/download_map_shapes.py`,
   `MAP_SHAPE_ZIP_URL`), and the **VM runs in UTC** (log timestamps are UTC; BRT = −3h).
 
-## Adding or changing a macrotheme chart
-
-The recurring task. Mirror an existing theme (`plotting/saude.py` and the `saude` block
-in `generation.py` are the fullest example):
-
-1. **Data** — if the chart's numbers are already columns on the perfil view, read them
-   straight from `contexto`; otherwise add a `buscar_*` in `utils/queries/<tema>.py`
-   against the raw schema and merge it into `contexto` in `generation.py`.
-2. **Plot** — add `gerar_grafico_<nome>(cidade, OUTPUT_DIR, safe_city) -> str` in
-   `plotting/<tema>.py`. Reuse the formatting helpers; raise `ValueError` when data is
-   missing so `generation.py` can skip the chart with a warning.
-3. **Wire** — call it under `if macrotema_slug == "<tema>":` and store the filename in
-   `graficos_por_placeholder["grafico_<nome>"]`.
-4. **Insert** — add a `(nome_grafico, legenda_regex)` entry to
-   `GRAFICOS_AUTO_MARCADOR["<tema>"]` matching the Doc's `Figura N – <legenda>`, **and**
-   make sure that caption exists in the Google Doc.
-5. **Test** — a `tests/test_<tema>_chart.py` that feeds a synthetic `contexto` and
-   asserts the PNG is written (no DB).
-
 ## Code style
 
 - Match the surrounding code — this is a Python codebase with **pt-BR names and
   comments**; keep that language in new code near existing pt-BR code.
 - `buscar_*` functions are pure and flat: input `(nome, uf)`, output a `{placeholder:
   valor}` dict or `None`. No side effects, no rendering.
-- Small, single-responsibility functions; type hints on signatures.
 - Prefer reading from the merged `contexto` over adding a new query when the value is
   already there.
-- `ruff` is the lint authority (`ruff check .`). Don't argue style beyond it.
 
 ## Comments
 
 - Keep existing comments; they carry intent and provenance. Don't strip them on refactor.
-- Write WHY, not WHAT. Put the comment next to the guard, query, or compatibility branch
-  it explains — several load-bearing comments already sit next to the DB timeout, the
-  `nm_mun` canonicalization, and the placeholder fallbacks.
 - Reference PR/issue numbers when a line exists because of a specific fix (e.g. the
   primary-view migration is PR #91).
 
 ## Tests
 
-- `pytest`, co-located under `tests/`. Per-theme charts and queries have their own files
-  (`tests/test_<tema>_chart.py`, `tests/test_<tema>_query.py`); the placeholder resolver
-  and Doc extractors have `tests/test_docs_renderer.py` / `test_docs_extractors.py`.
 - Chart tests feed a synthetic `contexto` and assert the PNG is written — they must not
   touch the database. Query tests that need the DB are the exception, not the rule.
 - Every new chart or query gets a test; every bug fix gets a regression test.
-- CI runs the full suite; make sure `python -m pytest` passes before pushing.
 
 ## Git conventions
 
 - **Conventional-commit-style subjects** (`feat:`, `fix:`, `chore:`, `docs:`, with a
   scope like `feat(saneamento):`). The `git log` history predates this and contains
   invalid types (`add: ...`) — do not infer the style from it.
-- **Commit only when asked**, one concern per branch. This session's work is a good
-  shape: the saneamento chart, the score removal, and this doc are three separate
-  branches off `main`.
+- **Commit only when asked**, one concern per branch.
 - **No `Co-Authored-By` trailer** — matching the team's convention in
   `data-nordeste-frontend`: agent-assisted commits are not marked; the developer in
   `git config user.name` is the author and answers for the change.
